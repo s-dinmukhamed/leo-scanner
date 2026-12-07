@@ -1,0 +1,73 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "leo"
+version = "0.1.0"
+description = "Pentest orchestration engine — automated vulnerability discovery, deep-scan authz chains, and confirmed findings."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Security Engineering" }]
+dependencies = [
+    "mcp>=1.2.0,<2",
+    "pydantic>=2.6",
+    "pydantic-settings>=2.2",
+    "PyYAML>=6.0",
+    "httpx>=0.27",
+    # zap.py shells out to zap-baseline.py, which imports this to talk to the
+    # ZAP daemon's API — without it the scan fails with ModuleNotFoundError.
+    "python-owasp-zap-v2.4>=0.0.20",
+    "Pillow>=10.0",
+    "cryptography>=42,<51",
+    "PyJWT>=2.8,<3",
+]
+
+[project.optional-dependencies]
+browser = [
+    "playwright>=1.62,<2",
+]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "anyio>=4.0",
+]
+demo = [
+    "fastapi[standard]>=0.111,<1",
+    "jinja2>=3.1,<4",
+    "psutil>=5.9",
+    "weasyprint>=61",
+]
+
+[project.scripts]
+leo = "leo.cli:main"
+leo-mcp = "leo.__main__:serve_main"
+leo-mcp-v2 = "leo.__main__:serve_v2_main"
+leo-pipeline = "leo.pipeline.cli:main"
+leo-coverage = "leo.coverage_map.checker:main"
+
+[tool.setuptools.packages.find]
+include = ["leo*"]
+
+[tool.setuptools.package-data]
+leo = ["data/wordlists/*.txt", "coverage_map/*.json", "coverage_map/*.yaml", "webui/frontend/dist/*", "webui/frontend/dist/assets/*"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["F", "E9"]
+# F403/F405: wildcard imports (`from .helpers import *`) — tracked separately,
+# removing them is its own refactor. Everything else under F stays enforced.
+ignore = ["F403", "F405"]
+
+[tool.ruff.lint.per-file-ignores]
+# state.py is a facade: __all__ names are bound at runtime by install_runtime()
+# via globals()[name] = getattr(runtime, name), so they are not statically defined.
+"leo/server/state.py" = ["F822"]
